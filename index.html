@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#101522">
+    <title>La Torre del Despertar</title>
+    <link rel="stylesheet" href="./style.css">
+  </head>
+  <body>
+    <main class="game-shell">
+      <header class="game-heading">
+        <p class="eyebrow">RPG DE AVENTURA</p>
+        <h1>La Torre del Despertar</h1>
+      </header>
+
+      <section class="game-layout" aria-label="Juego">
+        <canvas
+          id="game"
+          width="480"
+          height="480"
+          tabindex="0"
+          aria-label="Selector de clase y pantalla del juego"
+        ></canvas>
+
+        <aside id="hud" aria-live="polite" aria-label="Estado del juego">
+          <h2>Estado del heroe</h2>
+          <p id="hud-class">Clase: sin elegir</p>
+          <p id="hud-hp">HP: --</p>
+          <p id="hud-floor">Estado: seleccion de clase</p>
+        </aside>
+      </section>
+
+      <p class="page-hint">Usa flechas o WASD para navegar. Enter o Espacio para confirmar.</p>
+    </main>
+
+    <script type="module" src="./game.js"></script>
+  </body>
+</html>
