@@ -1,8 +1,7 @@
-# Proyecto Final Videojuego
+# Tetris
 
-RPG de aventura en JavaScript y Kontra.js 10. El primer prototipo presenta
-seis clases seleccionables y deja listo el estado inicial de la torre de
-tres jefes.
+Juego de Tetris en JavaScript con Kontra.js 10. Usa un tablero de 10 columnas
+por 20 filas, las siete piezas clasicas y velocidad progresiva por nivel.
 
 ## Ejecutar
 
@@ -20,11 +19,11 @@ Luego visita `http://localhost:8000`.
 
 ## Controles
 
-- Flechas o WASD: navegar por las clases.
-- Enter o Espacio: confirmar la clase y avanzar.
-- Esc: volver al selector de clase.
+- Flechas izquierda/derecha o A/D: mover.
+- Flecha arriba o W: rotar.
+- Flecha abajo o S: caida suave.
+- Espacio o Enter: caida instantanea.
+- P: pausar o continuar.
+- R: reiniciar la partida.
 
-Las clases se definen en `game.js` en `characterClasses`. Sus sprites SVG
-externos estan en `assets/` y cada archivo contiene dos cuadros de animacion
-idle de 96x96. Si un archivo no carga, el juego genera un sprite SVG de respaldo
-para esa clase.
+El tamano de bloque se ajusta con `BLOCK_SIZE` en `game.js`.

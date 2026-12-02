@@ -21,7 +21,7 @@ body {
 }
 
 .game-shell {
-  width: min(100% - 32px, 760px);
+  width: min(100% - 32px, 560px);
   margin: 0 auto;
   padding: 28px 0 24px;
 }
@@ -48,18 +48,17 @@ h1 {
 .game-layout {
   display: grid;
   justify-items: center;
-  gap: 14px;
+  gap: 12px;
 }
 
 #game {
   display: block;
-  width: min(480px, 100%);
+  width: min(400px, 100%);
   height: auto;
-  border: 1px solid #536078;
-  border-radius: 8px;
-  background: #111827;
+  border: 1px solid #384862;
+  border-radius: 10px;
+  background: #0c1220;
   box-shadow: 0 18px 56px rgba(0, 0, 0, 0.42);
-  image-rendering: pixelated;
   outline: none;
 }
 
@@ -69,15 +68,20 @@ h1 {
 }
 
 #hud {
-  width: min(480px, 100%);
-  padding: 12px 16px;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  align-items: center;
+  gap: 8px 14px;
+  width: min(400px, 100%);
+  padding: 14px 16px;
   border: 1px solid #303a4d;
-  border-radius: 8px;
+  border-radius: 10px;
   background: rgba(21, 29, 44, 0.9);
 }
 
 #hud h2 {
-  margin: 0 0 8px;
+  grid-column: 1 / -1;
+  margin: 0;
   color: #d7ad63;
   font-size: 0.85rem;
   letter-spacing: 0.08em;
@@ -85,16 +89,23 @@ h1 {
 }
 
 #hud p {
-  display: inline-block;
-  margin: 4px 18px 4px 0;
+  margin: 0;
   color: #d7deeb;
   font-size: 0.9rem;
 }
 
+#hud span {
+  color: #f5d994;
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+}
+
 .page-hint {
-  margin: 16px 0 0;
+  max-width: 520px;
+  margin: 16px auto 0;
   color: #9aa6bb;
   font-size: 0.85rem;
+  line-height: 1.7;
   text-align: center;
 }
 
@@ -104,8 +115,12 @@ h1 {
     padding-top: 20px;
   }
 
-  #hud p {
-    display: block;
-    margin: 5px 0;
+  #hud {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    row-gap: 10px;
+  }
+
+  .page-hint {
+    font-size: 0.78rem;
   }
 }
