@@ -7,13 +7,15 @@ import {
 
 const COLUMNS = 10;
 const ROWS = 20;
-const BLOCK_SIZE = 24;
-const CANVAS_WIDTH = 400;
-const CANVAS_HEIGHT = 480;
-const BOARD_X = 24;
+const BLOCK_SIZE = 26;
+const CANVAS_WIDTH = 312;
+const CANVAS_HEIGHT = 520;
+const BOARD_X = 26;
 const BOARD_Y = 0;
 const BOARD_WIDTH = COLUMNS * BLOCK_SIZE;
 const BOARD_HEIGHT = ROWS * BLOCK_SIZE;
+const LINE_CLEAR_DURATION = 0.2;
+const PLACEMENT_DURATION = 0.14;
 const GAME_STATES = Object.freeze({
   PLAYING: "PLAYING",
   PAUSED: "PAUSED",
@@ -82,10 +84,18 @@ const PIECES = Object.freeze({
 const { canvas, context } = init("game");
 initKeys();
 
+const nextCanvas = document.querySelector("#next-piece");
+const nextContext = nextCanvas.getContext("2d");
+const gameShell = document.querySelector("#game-shell");
 const hudScore = document.querySelector("#hud-score");
 const hudLines = document.querySelector("#hud-lines");
 const hudLevel = document.querySelector("#hud-level");
 const hudState = document.querySelector("#hud-state");
+const scoreCard = document.querySelector("#score-card");
+const linesCard = document.querySelector("#lines-card");
+const finalScore = document.querySelector("#final-score");
+const finalLines = document.querySelector("#final-lines");
+const restartButton = document.querySelector("#restart-game");
 const pieceTypes = Object.keys(PIECES);
 const previousKeys = new Map();
 
@@ -98,6 +108,8 @@ let lines;
 let level;
 let gameState;
 let gravityTimer;
+let lineClearEffect;
+let placementEffect;
 
 canvas.addEventListener("keydown", (event) => {
   if (["ArrowDown", "ArrowLeft", "ArrowRight", "ArrowUp", " ", "Enter"].includes(event.key)) {
@@ -136,10 +148,26 @@ function createPiece(type) {
 }
 
 function updateHud() {
+  const scoreChanged = hudScore.textContent !== String(score);
+  const linesChanged = hudLines.textContent !== String(lines);
   hudScore.textContent = String(score);
   hudLines.textContent = String(lines);
   hudLevel.textContent = String(level);
   hudState.textContent = gameState;
+  finalScore.textContent = String(score);
+  finalLines.textContent = String(lines);
+  gameShell.dataset.state = gameState;
+
+  if (scoreChanged) {
+    scoreCard.classList.remove("is-updating");
+    void scoreCard.offsetWidth;
+    scoreCard.classList.add("is-updating");
+  }
+  if (linesChanged) {
+    linesCard.classList.remove("is-updating");
+    void linesCard.offsetWidth;
+    linesCard.classList.add("is-updating");
+  }
 }
 
 function setGameState(nextState) {
@@ -196,8 +224,10 @@ function rotatePiece() {
 
 function clearLines() {
   let cleared = 0;
+  const clearedRows = [];
   for (let row = ROWS - 1; row >= 0; row -= 1) {
     if (board[row].every((cell) => cell !== null)) {
+      clearedRows.push(row);
       board.splice(row, 1);
       board.unshift(Array(COLUMNS).fill(null));
       cleared += 1;
@@ -206,6 +236,10 @@ function clearLines() {
   }
 
   if (cleared) {
+    lineClearEffect = {
+      rows: clearedRows,
+      remaining: LINE_CLEAR_DURATION
+    };
     const pointsByLines = [0, 100, 300, 500, 800];
     score += pointsByLines[cleared] * level;
     lines += cleared;
@@ -215,6 +249,7 @@ function clearLines() {
 
 function lockPiece() {
   let aboveBoard = false;
+  const lockedCells = [];
   for (let row = 0; row < currentPiece.shape.length; row += 1) {
     for (let column = 0; column < currentPiece.shape[row].length; column += 1) {
       if (!currentPiece.shape[row][column]) {
@@ -226,9 +261,15 @@ function lockPiece() {
         aboveBoard = true;
       } else {
         board[boardY][boardX] = currentPiece.type;
+        lockedCells.push({ x: boardX, y: boardY });
       }
     }
   }
+
+  placementEffect = {
+    cells: lockedCells,
+    remaining: PLACEMENT_DURATION
+  };
 
   if (aboveBoard) {
     setGameState(GAME_STATES.GAME_OVER);
@@ -322,6 +363,7 @@ function handleInput() {
 }
 
 function update(deltaTime) {
+  updateEffects(deltaTime);
   handleInput();
   if (gameState !== GAME_STATES.PLAYING) {
     return;
@@ -336,16 +378,36 @@ function update(deltaTime) {
   }
 }
 
+function updateEffects(deltaTime) {
+  if (lineClearEffect) {
+    lineClearEffect.remaining -= deltaTime;
+    if (lineClearEffect.remaining <= 0) {
+      lineClearEffect = null;
+    }
+  }
+
+  if (placementEffect) {
+    placementEffect.remaining -= deltaTime;
+    if (placementEffect.remaining <= 0) {
+      placementEffect = null;
+    }
+  }
+}
+
 function drawCell(x, y, color, alpha = 1) {
-  const inset = 1;
+  const inset = 2;
   context.globalAlpha = alpha;
   context.fillStyle = color;
+  context.shadowColor = color;
+  context.shadowBlur = alpha >= 1 ? 4 : 0;
   context.fillRect(
     BOARD_X + x * BLOCK_SIZE + inset,
     BOARD_Y + y * BLOCK_SIZE + inset,
     BLOCK_SIZE - inset * 2,
     BLOCK_SIZE - inset * 2
   );
+  context.shadowBlur = 0;
+  context.shadowColor = "transparent";
   context.fillStyle = "rgba(255, 255, 255, 0.2)";
   context.fillRect(
     BOARD_X + x * BLOCK_SIZE + inset,
@@ -374,9 +436,9 @@ function drawPiece(piece, alpha = 1, y = piece.y) {
 }
 
 function drawBoard() {
-  context.fillStyle = "#0a101c";
+  context.fillStyle = "#080e1b";
   context.fillRect(BOARD_X, BOARD_Y, BOARD_WIDTH, BOARD_HEIGHT);
-  context.strokeStyle = "rgba(151, 170, 202, 0.08)";
+  context.strokeStyle = "rgba(130, 157, 224, 0.15)";
   context.lineWidth = 1;
   for (let column = 0; column <= COLUMNS; column += 1) {
     const x = BOARD_X + column * BLOCK_SIZE + 0.5;
@@ -406,68 +468,66 @@ function drawBoard() {
 function drawNextPiece() {
   const shape = PIECES[nextType].shape;
   const cellSize = 20;
-  const areaX = 288;
-  const areaY = 164;
-  const pieceWidth = shape[0].length * cellSize;
-  const pieceHeight = shape.length * cellSize;
-  const startX = areaX + (88 - pieceWidth) / 2;
-  const startY = areaY + (76 - pieceHeight) / 2;
-  context.fillStyle = "#d7ad63";
-  context.font = "700 12px ui-sans-serif, system-ui, sans-serif";
-  context.fillText("SIGUIENTE", areaX, 146);
-  context.fillStyle = "#0a101c";
-  context.fillRect(areaX, areaY, 88, 76);
+  const startX = (nextCanvas.width - shape[0].length * cellSize) / 2;
+  const startY = (nextCanvas.height - shape.length * cellSize) / 2;
+  nextContext.clearRect(0, 0, nextCanvas.width, nextCanvas.height);
+
   for (let row = 0; row < shape.length; row += 1) {
     for (let column = 0; column < shape[row].length; column += 1) {
       if (shape[row][column]) {
-        context.fillStyle = PIECES[nextType].color;
-        context.fillRect(
-          startX + column * cellSize + 1,
-          startY + row * cellSize + 1,
-          cellSize - 2,
-          cellSize - 2
-        );
+        const x = startX + column * cellSize + 2;
+        const y = startY + row * cellSize + 2;
+        nextContext.fillStyle = PIECES[nextType].color;
+        nextContext.shadowColor = PIECES[nextType].color;
+        nextContext.shadowBlur = 4;
+        nextContext.fillRect(x, y, cellSize - 4, cellSize - 4);
+        nextContext.shadowBlur = 0;
+        nextContext.shadowColor = "transparent";
+        nextContext.fillStyle = "rgba(255, 255, 255, 0.24)";
+        nextContext.fillRect(x, y, cellSize - 4, 2);
       }
     }
   }
 }
 
-function drawSidebar() {
-  context.fillStyle = "#d7ad63";
-  context.font = "700 12px ui-sans-serif, system-ui, sans-serif";
-  context.fillText("TETRIS", 288, 34);
-  context.fillStyle = "#8f9bb0";
-  context.font = "11px ui-sans-serif, system-ui, sans-serif";
-  context.fillText("10 x 20", 288, 52);
+function drawEffects() {
+  if (lineClearEffect) {
+    context.save();
+    context.globalAlpha = 0.5 * (lineClearEffect.remaining / LINE_CLEAR_DURATION);
+    context.fillStyle = "#a9f7ff";
+    for (const row of lineClearEffect.rows) {
+      context.fillRect(
+        BOARD_X + 1,
+        BOARD_Y + row * BLOCK_SIZE + 1,
+        BOARD_WIDTH - 2,
+        BLOCK_SIZE - 2
+      );
+    }
+    context.restore();
+  }
 
-  drawNextPiece();
-  context.fillStyle = "#9aa6bb";
-  context.font = "11px ui-sans-serif, system-ui, sans-serif";
-  context.fillText("P  PAUSA", 288, 286);
-  context.fillText("R  REINICIAR", 288, 306);
-  context.fillText("Flechas / A-D", 288, 350);
-  context.fillText("W / Arriba rota", 288, 368);
-  context.fillText("Espacio baja", 288, 386);
-}
-
-function drawOverlay(title, subtitle) {
-  context.fillStyle = "rgba(7, 11, 19, 0.76)";
-  context.fillRect(BOARD_X, BOARD_Y, BOARD_WIDTH, BOARD_HEIGHT);
-  context.textAlign = "center";
-  context.fillStyle = "#f5d994";
-  context.font = "800 26px ui-sans-serif, system-ui, sans-serif";
-  context.fillText(title, BOARD_X + BOARD_WIDTH / 2, 220);
-  context.fillStyle = "#e3e7ed";
-  context.font = "13px ui-sans-serif, system-ui, sans-serif";
-  context.fillText(subtitle, BOARD_X + BOARD_WIDTH / 2, 248);
-  context.textAlign = "left";
+  if (placementEffect) {
+    context.save();
+    context.globalAlpha = 0.45 * (placementEffect.remaining / PLACEMENT_DURATION);
+    context.fillStyle = "#ffffff";
+    for (const cell of placementEffect.cells) {
+      context.fillRect(
+        BOARD_X + cell.x * BLOCK_SIZE + 2,
+        BOARD_Y + cell.y * BLOCK_SIZE + 2,
+        BLOCK_SIZE - 4,
+        BLOCK_SIZE - 4
+      );
+    }
+    context.restore();
+  }
 }
 
 function render() {
   context.clearRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
-  context.fillStyle = "#101827";
+  context.fillStyle = "#080e1b";
   context.fillRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
   drawBoard();
+  drawEffects();
 
   if (currentPiece) {
     let ghostY = currentPiece.y;
@@ -478,15 +538,9 @@ function render() {
     drawPiece(currentPiece);
   }
 
-  context.strokeStyle = "#34445d";
+  context.strokeStyle = "rgba(99, 140, 255, 0.55)";
   context.strokeRect(BOARD_X + 0.5, BOARD_Y + 0.5, BOARD_WIDTH - 1, BOARD_HEIGHT - 1);
-  drawSidebar();
-
-  if (gameState === GAME_STATES.PAUSED) {
-    drawOverlay("PAUSA", "Pulsa P para continuar");
-  } else if (gameState === GAME_STATES.GAME_OVER) {
-    drawOverlay("FIN DEL JUEGO", "Pulsa R para reiniciar");
-  }
+  drawNextPiece();
 }
 
 function resetGame() {
@@ -496,11 +550,18 @@ function resetGame() {
   lines = 0;
   level = 1;
   gravityTimer = 0;
+  lineClearEffect = null;
+  placementEffect = null;
   gameState = GAME_STATES.PLAYING;
   nextType = takePieceType();
   spawnPiece();
   updateHud();
 }
+
+restartButton.addEventListener("click", () => {
+  resetGame();
+  canvas.focus();
+});
 
 resetGame();
 canvas.focus();

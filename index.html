@@ -3,39 +3,162 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="theme-color" content="#101522">
-    <title>Tetris - Kontra.js</title>
+    <meta name="theme-color" content="#080b18">
+    <title>Tetris - Arcade Neon</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Press+Start+2P&display=swap"
+      rel="stylesheet"
+    >
     <link rel="stylesheet" href="./style.css">
   </head>
   <body>
-    <main class="game-shell">
+    <main class="game-shell" id="game-shell" data-state="PLAYING">
       <header class="game-heading">
-        <p class="eyebrow">ARCADE CLASICO</p>
-        <h1>Tetris</h1>
+        <div class="brand-copy">
+          <p class="eyebrow"><span class="live-dot"></span>ARCADE CLÁSICO</p>
+          <h1>TETRIS</h1>
+          <p class="heading-subtitle">APILA. ELIMINA. SUPERA TU RÉCORD.</p>
+        </div>
+
+        <div class="music-widget">
+          <span class="music-label">AMBIENTE SONORO</span>
+          <audio controls loop preload="none" aria-label="Música de fondo">
+            <source src="./Audio/Cancion%20de%20Tetris%20Original.mp4" type="audio/mp4">
+            Tu navegador no puede reproducir este archivo de audio.
+          </audio>
+        </div>
       </header>
 
-      <section class="game-layout" aria-label="Juego de Tetris">
-        <canvas
-          id="game"
-          width="400"
-          height="480"
-          tabindex="0"
-          aria-label="Tablero de Tetris. Usa las flechas o WASD para jugar."
-        ></canvas>
+      <section class="arcade-layout" aria-label="Juego de Tetris">
+        <section class="board-card" aria-label="Tablero">
+          <div class="board-header">
+            <span class="board-label"><span class="board-label-dot"></span>ARENA PRINCIPAL</span>
+            <span class="board-dimensions">10 × 20</span>
+          </div>
 
-        <aside id="hud" aria-live="polite" aria-label="Estado del juego">
-          <h2>Marcador</h2>
-          <p>Puntos: <span id="hud-score">0</span></p>
-          <p>Lineas: <span id="hud-lines">0</span></p>
-          <p>Nivel: <span id="hud-level">1</span></p>
-          <p>Estado: <span id="hud-state">PLAYING</span></p>
+          <div class="board-viewport">
+            <canvas
+              id="game"
+              width="312"
+              height="520"
+              tabindex="0"
+              aria-label="Tablero de Tetris de 10 columnas por 20 filas. Usa las flechas o WASD para jugar."
+            ></canvas>
+
+            <div class="state-overlay" id="state-overlay">
+              <section
+                class="state-dialog game-over-dialog"
+                role="dialog"
+                aria-modal="true"
+                aria-labelledby="game-over-title"
+              >
+                <span class="dialog-kicker">FIN DE LA PARTIDA</span>
+                <h2 id="game-over-title">GAME OVER</h2>
+                <p class="dialog-copy">La arena espera tu siguiente récord.</p>
+                <div class="final-stats">
+                  <div>
+                    <span>PUNTUACIÓN</span>
+                    <strong id="final-score">0</strong>
+                  </div>
+                  <div>
+                    <span>LÍNEAS</span>
+                    <strong id="final-lines">0</strong>
+                  </div>
+                </div>
+                <button class="restart-button" id="restart-game" type="button">
+                  <span aria-hidden="true">↻</span>
+                  JUGAR DE NUEVO
+                </button>
+                <p class="dialog-shortcut">O pulsa <kbd>R</kbd></p>
+              </section>
+
+              <section
+                class="state-dialog pause-dialog"
+                role="dialog"
+                aria-modal="true"
+                aria-labelledby="pause-title"
+              >
+                <span class="dialog-kicker">PARTIDA EN ESPERA</span>
+                <h2 id="pause-title">PAUSA</h2>
+                <p class="dialog-copy">Pulsa <kbd>P</kbd> para continuar.</p>
+              </section>
+            </div>
+          </div>
+        </section>
+
+        <aside class="game-panel" id="hud" aria-label="Panel de juego">
+          <div class="panel-heading">
+            <div>
+              <p class="section-kicker">ESTADO DE PARTIDA</p>
+              <h2>Panel de control</h2>
+            </div>
+            <span class="status-pill">
+              <span class="status-dot"></span>
+              <span id="hud-state">PLAYING</span>
+            </span>
+          </div>
+
+          <div class="stats-grid" aria-live="polite">
+            <article class="stat-card score-card" id="score-card">
+              <span class="stat-index">01</span>
+              <p>PUNTUACIÓN</p>
+              <strong id="hud-score">0</strong>
+            </article>
+            <article class="stat-card lines-card" id="lines-card">
+              <span class="stat-index">02</span>
+              <p>LÍNEAS</p>
+              <strong id="hud-lines">0</strong>
+            </article>
+            <article class="stat-card level-card">
+              <span class="stat-index">03</span>
+              <p>NIVEL</p>
+              <strong id="hud-level">1</strong>
+            </article>
+          </div>
+
+          <div class="utility-grid">
+            <section class="utility-card next-card" aria-labelledby="next-title">
+              <div class="utility-heading">
+                <h3 id="next-title">SIGUIENTE</h3>
+                <span class="utility-mark" aria-hidden="true">NEXT</span>
+              </div>
+              <canvas
+                id="next-piece"
+                width="160"
+                height="100"
+                aria-label="Vista previa de la siguiente pieza"
+              ></canvas>
+            </section>
+
+            <section class="utility-card controls-card" aria-labelledby="controls-title">
+              <div class="utility-heading">
+                <h3 id="controls-title">CONTROLES</h3>
+                <span class="utility-mark" aria-hidden="true">KEYS</span>
+              </div>
+              <ul class="control-list">
+                <li><span>Mover</span><span class="key-group"><kbd>←</kbd><kbd>→</kbd><kbd>A</kbd><kbd>D</kbd></span></li>
+                <li><span>Rotar</span><span class="key-group"><kbd>↑</kbd><kbd>W</kbd></span></li>
+                <li><span>Bajar</span><span class="key-group"><kbd>↓</kbd><kbd>S</kbd></span></li>
+                <li><span>Caída rápida</span><span class="key-group"><kbd>SPACE</kbd></span></li>
+                <li><span>Pausa</span><kbd>P</kbd></li>
+                <li><span>Reiniciar</span><kbd>R</kbd></li>
+              </ul>
+            </section>
+          </div>
+
+          <div class="panel-footer">
+            <span class="footer-spark" aria-hidden="true">✦</span>
+            <span>ARCADE NEON <span class="footer-divider">/</span> 10 × 20</span>
+          </div>
         </aside>
       </section>
 
-      <p class="page-hint">
-        Flechas o A/D: mover | Arriba o W: rotar | Abajo o S: bajar |
-        Espacio o Enter: caida instantanea | P: pausa | R: reiniciar
-      </p>
+      <footer class="page-hint">
+        <span class="hint-key" aria-hidden="true">i</span>
+        <p>Enfoca el tablero para jugar. Las teclas <kbd>P</kbd> y <kbd>R</kbd> funcionan en cualquier momento.</p>
+      </footer>
     </main>
 
     <script type="module" src="./game.js"></script>
