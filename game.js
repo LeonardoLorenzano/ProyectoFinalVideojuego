@@ -96,6 +96,7 @@ const linesCard = document.querySelector("#lines-card");
 const finalScore = document.querySelector("#final-score");
 const finalLines = document.querySelector("#final-lines");
 const restartButton = document.querySelector("#restart-game");
+const lineClearAudio = new Audio("./Audio/NES%20Tetris%20line%20sounds%20-%20Cavster%20G.mp3");
 const pieceTypes = Object.keys(PIECES);
 const previousKeys = new Map();
 
@@ -236,6 +237,10 @@ function clearLines() {
   }
 
   if (cleared) {
+    lineClearAudio.currentTime = 0;
+    lineClearAudio.play().catch((error) => {
+      console.error("No se pudo reproducir el sonido al eliminar líneas.", error);
+    });
     lineClearEffect = {
       rows: clearedRows,
       remaining: LINE_CLEAR_DURATION
